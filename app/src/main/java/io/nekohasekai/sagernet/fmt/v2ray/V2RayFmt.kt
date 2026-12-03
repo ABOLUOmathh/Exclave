@@ -244,7 +244,7 @@ fun parseV2Ray(link: String): StandardV2RayBean {
                 bean.sni = it
             }
             url.queryParameter("fp")?.let {
-                bean.utlsFingerprint = it
+                bean.utlsFingerprint = normalizeUTLSFingerprint(it)
             }
             url.queryParameter("alpn")?.let {
                 bean.alpn = it.split(",").joinToString("\n")
@@ -319,8 +319,7 @@ fun parseV2Ray(link: String): StandardV2RayBean {
                 bean.sni = it
             }
             url.queryParameter("fp")?.let {
-                bean.realityFingerprint = it
-                bean.utlsFingerprint = it
+                bean.utlsFingerprint = normalizeUTLSFingerprint(it)
             }
             url.queryParameter("pbk")?.let {
                 bean.realityPublicKey = it
@@ -888,13 +887,7 @@ fun StandardV2RayBean.toUri(): String? {
         if (sni.isNotEmpty()) {
             queryParams.add("sni" to sni)
         }
-        val fp = if (realityFingerprint.isNotEmpty()) {
-            realityFingerprint
-        } else if (utlsFingerprint.isNotEmpty()) {
-            utlsFingerprint
-        } else {
-            "chrome"
-        }
+        val fp = toExternalUTLSFingerprint(utlsFingerprint).ifEmpty { "chrome" }
         queryParams.add("fp" to fp)
         if (security == "reality") {
             if (realityPublicKey.isNotEmpty()) {
@@ -1239,7 +1232,7 @@ fun StandardV2RayBean.toUri(): String? {
                 }
                 builder.addQueryParameter("pqv", realityMldsa65Verify)
             }
-            builder.addQueryParameter("fp", if (realityFingerprint.isNotEmpty()) realityFingerprint else "chrome")
+            builder.addQueryParameter("fp", toExternalUTLSFingerprint(utlsFingerprint).ifEmpty { "chrome" })
             if (this is VLESSBean && flow.isNotEmpty()) {
                 builder.addQueryParameter("flow", flow.removeSuffix("-udp443"))
             }

@@ -168,3 +168,26 @@ fun <T : Serializable> T.applyDefaultValues(): T {
     initializeDefaultValues()
     return this
 }
+
+/** Normalizes legacy uTLS/REALITY fingerprint aliases to exclave-core v0.17.73+ names. */
+fun normalizeUTLSFingerprint(raw: String?): String {
+    val cleaned = raw?.trim()?.lowercase()?.removePrefix("hello").orEmpty()
+    if (cleaned.isEmpty() || cleaned == "random" || cleaned == "none" || cleaned == "disable") {
+        return ""
+    }
+    return when (cleaned) {
+        "chrome", "firefox", "safari", "ios", "edge", "360", "qq" -> "${cleaned}_auto"
+        "android", "android_auto" -> "android_11_okhttp"
+        else -> cleaned
+    }
+}
+
+/** Formats internal uTLS/REALITY fingerprint names for cross-client URI export. */
+fun toExternalUTLSFingerprint(raw: String?): String {
+    val normalized = normalizeUTLSFingerprint(raw)
+    if (normalized.isEmpty()) return ""
+    return when (normalized) {
+        "android_11_okhttp" -> "android"
+        else -> normalized.removeSuffix("_auto")
+    }
+}

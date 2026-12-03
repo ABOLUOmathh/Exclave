@@ -26,6 +26,7 @@ import io.nekohasekai.sagernet.fmt.AbstractBean;
 import io.nekohasekai.sagernet.fmt.shadowsocks.ShadowsocksBean;
 import io.nekohasekai.sagernet.fmt.socks.SOCKSBean;
 import io.nekohasekai.sagernet.fmt.trojan.TrojanBean;
+import io.nekohasekai.sagernet.ktx.FormatsKt;
 import io.nekohasekai.sagernet.ktx.NetsKt;
 import libexclavecore.Libexclavecore;
 
@@ -74,7 +75,6 @@ public abstract class StandardV2RayBean extends AbstractBean {
     public String realityPublicKey;
     public String realityShortId;
     public String realityMldsa65Verify;
-    public String realityFingerprint;
     public Boolean realityDisableX25519Mlkem768;
 
     public Long hy2DownMbps;
@@ -155,7 +155,6 @@ public abstract class StandardV2RayBean extends AbstractBean {
         if (realityPublicKey == null) realityPublicKey = "";
         if (realityShortId == null) realityShortId = "";
         if (realityMldsa65Verify == null) realityMldsa65Verify = "";
-        if (realityFingerprint == null) realityFingerprint = "";
         if (realityDisableX25519Mlkem768 == null) {
             if (this instanceof VLESSBean && (((VLESSBean) this).e != null || (((VLESSBean) this).h != null && !((VLESSBean) this).h.isEmpty()))) {
                 realityDisableX25519Mlkem768 = true;
@@ -187,7 +186,8 @@ public abstract class StandardV2RayBean extends AbstractBean {
 
     @Override
     public void serialize(ByteBufferOutput output) {
-        output.writeInt(42);
+        // v43: unify REALITY fingerprint into utlsFingerprint while preserving v41/v42 VLESS-EH & splithttpChromeParrot fields.
+        output.writeInt(43);
         super.serialize(output);
 
         output.writeString(uuid);
@@ -285,7 +285,7 @@ public abstract class StandardV2RayBean extends AbstractBean {
                 output.writeString(sni);
                 output.writeString(realityPublicKey);
                 output.writeString(realityShortId);
-                output.writeString(realityFingerprint);
+                output.writeString(utlsFingerprint);
                 output.writeBoolean(realityDisableX25519Mlkem768);
                 break;
             }
@@ -482,7 +482,11 @@ public abstract class StandardV2RayBean extends AbstractBean {
                     allowInsecure = input.readBoolean();
                 }
                 if (version >= 9) {
-                    utlsFingerprint = input.readString();
+                    if (version <= 42) {
+                        utlsFingerprint = FormatsKt.normalizeUTLSFingerprint(input.readString());
+                    } else {
+                        utlsFingerprint = input.readString();
+                    }
                 }
                 if (version >= 21) {
                     echConfigList = input.readString();
@@ -518,7 +522,12 @@ public abstract class StandardV2RayBean extends AbstractBean {
                     if (version <= 25) {
                         input.readString(); // realitySpiderX, removed
                     }
-                    realityFingerprint = input.readString();
+                    String fingerprint = input.readString();
+                    if (version <= 42) {
+                        utlsFingerprint = FormatsKt.normalizeUTLSFingerprint(fingerprint);
+                    } else {
+                        utlsFingerprint = fingerprint;
+                    }
                     if (version == 28 || version == 29) {
                         input.readString(); // echConfig, removed
                     }
@@ -659,7 +668,6 @@ public abstract class StandardV2RayBean extends AbstractBean {
             bean.packetEncoding = packetEncoding;
         }
         bean.utlsFingerprint = utlsFingerprint;
-        bean.realityFingerprint = realityFingerprint;
         bean.realityDisableX25519Mlkem768 = realityDisableX25519Mlkem768;
         bean.hy2DownMbps = hy2DownMbps;
         bean.hy2UpMbps = hy2UpMbps;
