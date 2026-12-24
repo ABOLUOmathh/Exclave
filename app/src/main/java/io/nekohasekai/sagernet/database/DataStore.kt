@@ -501,6 +501,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var subscriptionNameFilter1 by profileCacheStore.string(Key.SUBSCRIPTION_NAME_FILTER1)
     var subscriptionHTTPHeaders by profileCacheStore.string(Key.SUBSCRIPTION_HTTP_HEADERS)
     var subscriptionAgePrivateKey by profileCacheStore.string(Key.SUBSCRIPTION_AGE_PRIVATE_KEY)
+    var subscriptionAllowInsecure by profileCacheStore.boolean(Key.SUBSCRIPTION_ALLOW_INSECURE)
+    var subscriptionPinnedCertificate by profileCacheStore.string(Key.SUBSCRIPTION_PINNED_CERTIFICATE)
 
     var editingAssetName by profileCacheStore.string(Key.EDITING_ASSET_NAME)
     var assetName by profileCacheStore.string(Key.ASSET_NAME)
@@ -550,6 +552,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var setNavigationBarColor by configurationStore.boolean(ExperimentalFlags.setNavigationBarColor.name)
     var disableShadowsocksPluginConfigActivity by configurationStore.boolean(ExperimentalFlags.disableShadowsocksPluginConfigActivity.name)
     var unifiedDelay by configurationStore.boolean(ExperimentalFlags.unifiedDelay.name)
+    var pluginNoPortForwarding by configurationStore.boolean(ExperimentalFlags.pluginNoPortForwarding.name)
 
     enum class ExperimentalFlags(val isBoolean: Boolean) {
         singuot(true),
@@ -576,6 +579,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
         setNavigationBarColor(true),
         disableShadowsocksPluginConfigActivity(true),
         unifiedDelay(true),
+        pluginNoPortForwarding(true),
     }
 
     fun configureExperimentalFlags(str: String) {
